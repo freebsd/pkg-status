@@ -1,0 +1,4 @@
+# Format: <type>:<host>, one per line; the gatherer fetches
+# http://<host>/data/.data.json from each. Copy and edit, then point
+# PKGSTATUS_SERVERS at the copy.
+exp:poudriere.example.org

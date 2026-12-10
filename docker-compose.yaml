@@ -1,0 +1,51 @@
+# pkg-status: web app + gatherer + mongo.
+#
+#   cp servers.txt.sample servers.txt   # and list your poudriere hosts
+#   PKGSTATUS_SERVERS=./servers.txt docker compose up --build
+#
+# PKGSTATUS_SERVERS  servers file mounted in (required, not baked in)
+# PKGSTATUS_BIND     host address the web port is published on
+# PKGSTATUS_PORT     host port for the web app
+# PKGSTATUS_GATHER_INTERVAL  seconds between gatherer passes
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  web:
+    build: .
+    restart: unless-stopped
+    environment:
+      MONGO_URI: mongodb://mongo:27017/pkgstatus
+    ports:
+      - "${PKGSTATUS_BIND:-127.0.0.1}:${PKGSTATUS_PORT:-5000}:5000"
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  gatherer:
+    build: .
+    restart: unless-stopped
+    environment:
+      MONGO_URI: mongodb://mongo:27017/pkgstatus
+      PKGSTATUS_GATHER_INTERVAL: ${PKGSTATUS_GATHER_INTERVAL:-300}
+    volumes:
+      - ${PKGSTATUS_SERVERS:?set PKGSTATUS_SERVERS to a servers file}:/app/servers.txt:ro
+    # gather_to_mongod.sh does one pass; loop it here.
+    command:
+      - sh
+      - -c
+      - 'while :; do ./gather_to_mongod.sh; sleep "$${PKGSTATUS_GATHER_INTERVAL}"; done'
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+volumes:
+  mongo-data:
