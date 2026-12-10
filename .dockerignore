@@ -1,0 +1,8 @@
+.git
+.handoff
+venv
+*.pyc
+__pycache__
+servers.txt
+gather_to_mongod.env
+gunicorn.conf.py
