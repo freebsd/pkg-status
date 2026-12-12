@@ -7,13 +7,15 @@ import re
 import os
 from time import time
 
+from servers import parse_server_line, server_short
+
 TRIM_YEARS = os.getenv("PKGSTATUS_GATHER_TRIM_YEARS")
 
 def fetch_data(server, path):
     proxy_server = os.getenv("PKGSTATUS_GATHER_PROXY_SERVER")
 
     if proxy_server:
-        url = f"{proxy_server}/{server.split('.')[0]}{path}"
+        url = f"{proxy_server}/{server_short(server)}{path}"
     else:
         url = f"http://{server}{path}"
     print(f"Fetching {url}")
@@ -54,7 +56,7 @@ def gather_build_info(server, mastername, build):
     return json
 
 def build_id(setname, ptname, jailname, build, server):
-    return f"{setname}:{ptname}:{jailname}:{build}:{server.split('.')[0]}"
+    return f"{setname}:{ptname}:{jailname}:{build}:{server_short(server)}"
 
 def build_id_to_mastername(buildid):
     tmp = buildid.split(':')
@@ -203,19 +205,22 @@ trim_builds()
 print("Importing new data.")
 with open("servers.txt", "r") as f:
     for line in f:
-        if line.startswith("#"):
+        try:
+            parsed = parse_server_line(line)
+        except ValueError as e:
+            print(f"Skipping servers.txt line: {e}")
             continue
-        line = line.strip().split(':')
-        server_type = line[0]
-        server = line[1]
-        server_short = server.split('.')[0]
+        if parsed is None:
+            continue
+        server_type, server = parsed
+        short = server_short(server)
         masternames = gather_masternames(server)
         if masternames is None:
             continue
-        server_info = db.servers.find_one({"_id": server_short})
+        server_info = db.servers.find_one({"_id": short})
         if server_info is None:
             server_info = {
-                    "_id": server_short,
+                    "_id": short,
                     "type": server_type,
                     "host": server,
                     "masternames": {}
@@ -259,7 +264,7 @@ with open("servers.txt", "r") as f:
                     buildname = latest.get('buildname', build_info_sparse)
                     buildid = build_id(setname, ptname, jailname, buildname, server)
                     db.builds.update_many({"mastername": mastername,
-                        "server": server_short, "latest": True},
+                        "server": short, "latest": True},
                         {"$unset": {"latest": ""}})
                     db.builds.update_one({"_id": buildid},
                             {"$set": {"latest": True}})
@@ -320,7 +325,7 @@ with open("servers.txt", "r") as f:
                             build_info["jobs"] if job["status"] != "idle:"]
 
                 build_info["_id"] = buildid
-                build_info["server"] = server_short
+                build_info["server"] = short
                 build_info["type"] = server_type
                 if setname in qat_sets:
                     build_info["type"] = "qat"
@@ -339,7 +344,7 @@ with open("servers.txt", "r") as f:
                 else:
                     print(f"Insert {mastername} / {buildname}: {buildid}")
                     db.builds.insert_one(build_info)
-        db.servers.update_one({"_id": server_short}, {"$set": server_info})
+        db.servers.update_one({"_id": short}, {"$set": server_info})
 
 # Repair pkgnames
 print("Fixing pkgnames.")

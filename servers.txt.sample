@@ -1,4 +1,5 @@
-# Format: <type>:<host>, one per line; the gatherer fetches
-# http://<host>/data/.data.json from each. Copy and edit, then point
-# PKGSTATUS_SERVERS at the copy.
+# Format: <type>:<host>[:<port>], one per line; the gatherer fetches
+# http://<host>[:<port>]/data/.data.json from each. A host with a port is
+# its own server, shown as <first label of host>-<port>. Copy and edit,
+# then point PKGSTATUS_SERVERS at the copy.
 exp:poudriere.example.org
