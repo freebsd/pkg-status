@@ -4,8 +4,13 @@
 #   PKGSTATUS_SERVERS=./servers.txt docker compose up --build
 #
 # PKGSTATUS_SERVERS  servers file mounted in (required, not baked in)
-# PKGSTATUS_BIND     host address the web port is published on
-# PKGSTATUS_PORT     host port for the web app
+# PKGSTATUS_BIND     host address the stack's port is published on
+# PKGSTATUS_PORT     host port for the stack (nginx)
+# PKGSTATUS_PROXY_SERVER  address you browse the stack at, such as
+#                    http://localhost:5000. Set, nginx serves each poudriere
+#                    at /<server>/; unset, nginx proxies nothing and the app
+#                    redirects to the poudriere host. Restart the proxy
+#                    service after changing it or servers.txt.
 # PKGSTATUS_GATHER_INTERVAL  seconds between gatherer passes
 services:
   mongo:
@@ -24,11 +29,24 @@ services:
     restart: unless-stopped
     environment:
       MONGO_URI: mongodb://mongo:27017/pkgstatus
-    ports:
-      - "${PKGSTATUS_BIND:-127.0.0.1}:${PKGSTATUS_PORT:-5000}:5000"
+      PKGSTATUS_PROXY_SERVER: ${PKGSTATUS_PROXY_SERVER:-}
     depends_on:
       mongo:
         condition: service_healthy
+
+  proxy:
+    build:
+      context: .
+      dockerfile: nginx/Dockerfile
+    restart: unless-stopped
+    environment:
+      PKGSTATUS_PROXY_SERVER: ${PKGSTATUS_PROXY_SERVER:-}
+    ports:
+      - "${PKGSTATUS_BIND:-127.0.0.1}:${PKGSTATUS_PORT:-5000}:80"
+    volumes:
+      - ${PKGSTATUS_SERVERS:?set PKGSTATUS_SERVERS to a servers file}:/etc/pkgstatus/servers.txt:ro
+    depends_on:
+      - web
 
   gatherer:
     build: .
