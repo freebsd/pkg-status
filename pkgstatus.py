@@ -4,7 +4,7 @@ from flask import Flask, jsonify, redirect, render_template, request, make_respo
 from flask_bootstrap import Bootstrap5
 from flask_jsglue import JSGlue
 from flask_pymongo import PyMongo
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 import flask_pymongo as pymongo
 import os
 import time
@@ -137,13 +137,16 @@ def create_app():
     @app.route('/<string:server>/<path:uri>')
     def poudriere(server, uri):
         query_string = request.query_string.decode('utf-8')
+        server = get_server(server)
+        if server is None:
+            return "Server not found", 404
         proxy_server = os.getenv("PKGSTATUS_PROXY_SERVER")
-        if proxy_server is not None:
-            base_url = f"{proxy_server}/{server}/{uri}"
+        if proxy_server:
+            # Redirecting to the address this request came to would loop.
+            if urlsplit(proxy_server).netloc == request.host:
+                return "Server not routed by the proxy", 404
+            base_url = f"{proxy_server}/{server['_id']}/{uri}"
         else:
-            server = get_server(server)
-            if server is None:
-                return "Server not found", 404
             base_url = f"http://{server['host']}/{uri}"
         redirect_url = f"{base_url}?{query_string}" if query_string else base_url
         return redirect(redirect_url)
