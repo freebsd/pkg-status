@@ -40,6 +40,7 @@ SERVER = """\
         proxy_set_header Host $upstream;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_pass http://$upstream;
+        proxy_redirect http://$upstream/ /{name}/;
     }}
 """
 

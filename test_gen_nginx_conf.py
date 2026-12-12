@@ -25,6 +25,10 @@ class GenerateTest(unittest.TestCase):
         self.assertIn("location ^~ /host1-81/ {", conf)
         self.assertIn("set $upstream host1.example.org:81;", conf)
 
+    def test_host_redirect_stays_under_the_server_path(self):
+        conf, _ = gen("test:host1.example.org:81\n")
+        self.assertIn("proxy_redirect http://$upstream/ /host1-81/;", conf)
+
     def test_bare_server_path_redirects_to_slash(self):
         conf, _ = gen("exp:a.example.org\n")
         self.assertIn("location = /a { return 301 /a/; }", conf)
