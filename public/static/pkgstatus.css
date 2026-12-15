@@ -164,3 +164,52 @@ table.dataTable tbody tr:nth-child(even) {
 .dataTables_wrapper .dataTables_paginate {
     font-size: 14px;
 }
+
+/*
+ * Theme switch and dark mode
+ */
+.theme-switch {
+    position: fixed;
+    top: 0.5rem;
+    right: 0.5rem;
+    z-index: 1030;
+}
+
+.theme-switch .btn i {
+    margin-right: 0;
+}
+
+[data-bs-theme="dark"] a,
+[data-bs-theme="dark"] table.dataTable tbody a {
+    color: #6ea8fe;
+}
+
+[data-bs-theme="dark"] .table > :not(:first-child) {
+    border-top-color: var(--bs-border-color);
+}
+
+[data-bs-theme="dark"] table.dataTable tbody td {
+    border-color: var(--bs-border-color);
+}
+
+[data-bs-theme="dark"] table.dataTable tbody tr:nth-child(odd) {
+    background-color: var(--bs-tertiary-bg);
+}
+
+[data-bs-theme="dark"] table.dataTable tbody tr:nth-child(even) {
+    background-color: var(--bs-body-bg);
+}
+
+[data-bs-theme="dark"] .dataTables_wrapper .dataTables_info,
+[data-bs-theme="dark"] .dataTables_wrapper .dataTables_length label,
+[data-bs-theme="dark"] .dataTables_wrapper .dataTables_filter label {
+    color: var(--bs-secondary-color);
+}
+
+/* The status colors are bright; keep their text dark to stay readable. */
+[data-bs-theme="dark"] :is(.queued, .built, .failed, .skipped, .ignored,
+        .remaining, .latest),
+[data-bs-theme="dark"] :is(.queued, .built, .failed, .skipped, .ignored,
+        .remaining, .latest) a {
+    color: #212529;
+}

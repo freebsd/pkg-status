@@ -10,10 +10,23 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.10.0/font/bootstrap-icons.min.css" rel="stylesheet">
     <link href="https://cdn.datatables.net/v/bs5/jq-3.7.0/dt-2.1.7/datatables.min.css" rel="stylesheet">
     <link rel="stylesheet" href="{{ url_for('static', filename='pkgstatus.css', v='20261215') }}">
+    <script src="{{ url_for('static', filename='theme.js', v='20261215') }}"></script>
 
     {% block styles %}{% endblock %}
 </head>
 <body>
+    <div class="dropdown theme-switch">
+        <button class="btn btn-sm btn-outline-secondary" type="button"
+            data-bs-toggle="dropdown" aria-expanded="false" title="Theme"
+            aria-label="Theme">
+            <i id="theme-icon" class="bi bi-sun-fill"></i>
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end">
+            <li><button type="button" class="dropdown-item" data-theme-value="light"><i class="bi bi-sun-fill"></i> Light</button></li>
+            <li><button type="button" class="dropdown-item" data-theme-value="dark"><i class="bi bi-moon-stars-fill"></i> Dark</button></li>
+            <li><button type="button" class="dropdown-item" data-theme-value="auto"><i class="bi bi-circle-half"></i> System</button></li>
+        </ul>
+    </div>
     <div class="container-fluid mt-3">
         {% block content %}
         <div class="mb-3">
