@@ -53,6 +53,11 @@ input, select, textarea {
   margin-right: 5px;
 }
 
+/* Bootstrap 5.3 paints cells opaque; keep the row backgrounds below visible. */
+.table {
+    --bs-table-bg: transparent;
+}
+
 .table th {
     text-align: center;
     vertical-align: middle;
