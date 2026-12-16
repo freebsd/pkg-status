@@ -1,7 +1,8 @@
 """Titles for the pages, after the site name base.html puts first."""
 
-# The /builds filters a title names, in the builds table's column order,
-# with the word each is named by.
+# The /builds filters other than "all" and "type", in the builds table's
+# column order, with the word a title names each by. pkgstatus.py filters
+# the query by these.
 TITLE_FILTERS = (
     ('setname', 'set'),
     ('jailname', 'jail'),

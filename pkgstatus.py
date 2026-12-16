@@ -4,7 +4,7 @@ from flask import Flask, jsonify, redirect, render_template, request, make_respo
 from flask_bootstrap import Bootstrap5
 from flask_jsglue import JSGlue
 from flask_pymongo import PyMongo
-from page_titles import builds_title
+from page_titles import TITLE_FILTERS, builds_title
 from urllib.parse import urlencode, urlsplit
 import flask_pymongo as pymongo
 import os
@@ -19,7 +19,7 @@ def create_app():
     Bootstrap5(app)
     jsglue = JSGlue(app)
     mongo = PyMongo(app)
-    filter_keys = ['all', 'type', 'setname', 'buildname', 'jailname', 'server']
+    filter_keys = ['all', 'type'] + [key for key, _ in TITLE_FILTERS]
 
     @app.template_filter('duration')
     def duration_filter(s):
