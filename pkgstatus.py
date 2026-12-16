@@ -4,6 +4,7 @@ from flask import Flask, jsonify, redirect, render_template, request, make_respo
 from flask_bootstrap import Bootstrap5
 from flask_jsglue import JSGlue
 from flask_pymongo import PyMongo
+from page_titles import builds_title
 from urllib.parse import urlencode, urlsplit
 import flask_pymongo as pymongo
 import os
@@ -108,7 +109,8 @@ def create_app():
     @app.route('/builds')
     def builds():
         results = _builds()
-        return render_template('builds.html', **results)
+        title = builds_title(request.args, 'latest' in results['filter'])
+        return render_template('builds.html', title=title, **results)
 
     def _build(buildid):
         build = mongo.db.builds.find_one_or_404({'_id': buildid})
