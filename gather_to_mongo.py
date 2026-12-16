@@ -8,6 +8,7 @@ import os
 from time import time
 
 from servers import parse_server_line, server_short
+from timeouts import is_finished
 
 TRIM_YEARS = os.getenv("PKGSTATUS_GATHER_TRIM_YEARS")
 
@@ -277,9 +278,7 @@ with open("servers.txt", "r") as f:
                     continue
                 build = db.builds.find_one({"_id": buildid})
                 # Don't update finished builds.
-                if build is not None and build["status"].startswith((
-                    "stopped", "done", "crashed")
-                ):
+                if build is not None and is_finished(build["status"]):
                     print(f"Skipping updating '{build['status']}' build: {buildid}")
                     continue
 
