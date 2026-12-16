@@ -14,7 +14,8 @@
 # PKGSTATUS_GATHER_INTERVAL  seconds between gatherer passes
 services:
   mongo:
-    image: mongo:7
+    # The MongoDB release series pkg-status.freebsd.org runs.
+    image: mongo:8.0
     restart: unless-stopped
     volumes:
       - mongo-data:/data/db

@@ -8,6 +8,8 @@ import os
 from time import time
 
 from servers import parse_server_line, server_short
+from timeouts import (BACKSTOP_TIMEOUT, FINISHED_PREFIXES, SHORT_TIMEOUT,
+        backstop_expired, heartbeat_stopped, is_finished, timed_out_status)
 
 TRIM_YEARS = os.getenv("PKGSTATUS_GATHER_TRIM_YEARS")
 
@@ -277,14 +279,13 @@ with open("servers.txt", "r") as f:
                     continue
                 build = db.builds.find_one({"_id": buildid})
                 # Don't update finished builds.
-                if build is not None and build["status"].startswith((
-                    "stopped", "done", "crashed")
-                ):
+                if build is not None and is_finished(build["status"]):
                     print(f"Skipping updating '{build['status']}' build: {buildid}")
                     continue
 
                 # Fetch the full build information
                 build_info = gather_build_info(server, mastername, buildname)
+                fetched_at = int(time())
                 if build_info is None:
                     print(f"Skipping no build info build: {buildid}")
                     continue
@@ -319,6 +320,13 @@ with open("servers.txt", "r") as f:
                     print(f"Skipping importing too-old build: {buildid}")
                     continue
 
+                if heartbeat_stopped(build_info, fetched_at):
+                    status = timed_out_status(build_info["status"])
+                    print(f"Timing out build with no update for over "
+                            f"{SHORT_TIMEOUT // 3600} hours: {buildid}: "
+                            f"{build_info['status']} -> {status}")
+                    build_info["status"] = status
+
                 # Trim idle jobs to save db space
                 if "jobs" in build_info:
                     build_info["jobs"] = [job for job in
@@ -345,6 +353,26 @@ with open("servers.txt", "r") as f:
                     print(f"Insert {mastername} / {buildname}: {buildid}")
                     db.builds.insert_one(build_info)
         db.servers.update_one({"_id": short}, {"$set": server_info})
+
+# The short rule above cannot judge a build no run fetches any more, such
+# as one deleted from its server, or one with no heartbeat.
+print("Timing out stale builds.")
+now = int(time())
+finished = re.compile(f"^({'|'.join(FINISHED_PREFIXES)})")
+for build in db.builds.find({'status': {'$type': 'string', '$not': finished}},
+        {'status': 1, 'started': 1, 'snap.elapsed': 1}):
+    if not backstop_expired(build, now):
+        continue
+    status = timed_out_status(build['status'])
+    result = db.builds.update_one(
+            {'_id': build['_id'], 'status': build['status']},
+            {'$set': {'status': status}})
+    if result.modified_count == 0:
+        print(f"Not timing out {build['_id']}: its status changed or it was removed")
+        continue
+    print(f"Timed out build with no update for over "
+            f"{BACKSTOP_TIMEOUT // 86400} days: {build['_id']}: "
+            f"{build['status']} -> {status}")
 
 # Repair pkgnames
 print("Fixing pkgnames.")
